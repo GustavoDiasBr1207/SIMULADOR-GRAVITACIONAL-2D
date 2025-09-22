@@ -157,7 +157,11 @@
             // groupBox1
             // 
             this.groupBox1.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+<<<<<<< HEAD
             this.groupBox1.BackColor = System.Drawing.Color.White;
+=======
+            this.groupBox1.BackColor = System.Drawing.Color.Transparent;
+>>>>>>> 67723268b9f7e5d6d8dfaca1492072e82ce79f7b
             this.groupBox1.Controls.Add(this.label10);
             this.groupBox1.Controls.Add(this.qtdCorposAtual);
             this.groupBox1.Controls.Add(this.label9);
@@ -373,8 +377,12 @@
             this.qtdCorposAtual.Text = "0";
             // 
             // Form1
+<<<<<<< HEAD
             //
             this.BackColor = System.Drawing.Color.Black;
+=======
+            // 
+>>>>>>> 67723268b9f7e5d6d8dfaca1492072e82ce79f7b
             this.ClientSize = new System.Drawing.Size(1366, 745);
             this.Controls.Add(this.groupBox1);
             this.Name = "Form1";

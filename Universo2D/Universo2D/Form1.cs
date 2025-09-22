@@ -114,7 +114,7 @@ namespace Universo
                 Form1.ActiveForm?.Refresh();
 
                 currentIteration++;
-            }
+                }
             else
             {
                 // Stop the timer when the simulation is complete
