@@ -14,33 +14,31 @@ namespace Universo
                 using (StreamWriter sw = new StreamWriter(caminho))
                 {
                     // Cabeçalho da simulação
-                    sw.WriteLine($"{numInterac};{numTempoInterac}");
+                    sw.WriteLine($"{u.qtdCorp()};{numInterac};{numTempoInterac}");
 
                     // Escreve os dados de cada corpo
                     foreach (Corpos corpo in u.getCorpo())
                     {
-                        // Formato: nome;massa;posX;posY;posZ;velX;velY;velZ;densidade
-                        sw.WriteLine($"{corpo.getNome()};{corpo.getMassa()};{corpo.getPosX()};{corpo.getPosY()};{corpo.getPosZ()};{corpo.getVelX()};{corpo.getVelY()};{corpo.getVelZ()};{corpo.getDensidade()}");
+                        // Formato: <Nome>;<massa>;<raio>;<PosX>;<PosY>;<VelX>;<VelY>
+                        // O raio é calculado dinamicamente pelo método getRaio()
+                        sw.WriteLine($"{corpo.getNome()};{corpo.getMassa()};{corpo.getRaio()};{corpo.getPosX()};{corpo.getPosY()};{corpo.getVelX()};{corpo.getVelY()}");
                     }
                 }
             }
             catch (Exception ex)
             {
-                // Em caso de erro na escrita, notifica o usuário
                 System.Windows.Forms.MessageBox.Show($"Erro ao salvar o arquivo: {ex.Message}", "Erro de Salvamento", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Error);
             }
         }
 
         public override void GravarUniversoInicial(Universo u, string caminho)
         {
-            // Reutiliza o método principal, passando 0 para as interações
             GravarUniverso(u, caminho, 0, 0);
         }
 
         public override Universo CarregarUniversoInicial(string caminho)
         {
             int numInterac, numTempoInterac;
-            // Reutiliza o método de carregamento de simulação, mas ignora os valores de interações
             return CarregarSimulacao(caminho, out numInterac, out numTempoInterac);
         }
 
@@ -61,7 +59,7 @@ namespace Universo
                     if ((linha = sr.ReadLine()) != null)
                     {
                         string[] header = linha.Split(';');
-                        if (header.Length >= 2 && int.TryParse(header[0], out numInterac) && int.TryParse(header[1], out numTempoInterac))
+                        if (header.Length >= 3 && int.TryParse(header[1], out numInterac) && int.TryParse(header[2], out numTempoInterac))
                         {
                             // Cabeçalho lido com sucesso
                         }
@@ -71,18 +69,24 @@ namespace Universo
                     while ((linha = sr.ReadLine()) != null)
                     {
                         string[] dados = linha.Split(';');
-                        if (dados.Length == 9)
+                        if (dados.Length == 7)
                         {
                             if (double.TryParse(dados[1], out double massa) &&
-                                double.TryParse(dados[2], out double posX) &&
-                                double.TryParse(dados[3], out double posY) &&
-                                double.TryParse(dados[4], out double posZ) &&
+                                double.TryParse(dados[2], out double raio) &&
+                                double.TryParse(dados[3], out double posX) &&
+                                double.TryParse(dados[4], out double posY) &&
                                 double.TryParse(dados[5], out double velX) &&
-                                double.TryParse(dados[6], out double velY) &&
-                                double.TryParse(dados[7], out double velZ) &&
-                                double.TryParse(dados[8], out double densidade))
+                                double.TryParse(dados[6], out double velY))
                             {
-                                Corpos novoCorpo = new Corpos(dados[0], massa, posX, posY, posZ, velX, velY, velZ, densidade);
+                                // Cria o corpo usando o construtor existente, com valores padrão para 3D e densidade
+                                Corpos novoCorpo = new Corpos(dados[0], massa, posX, posY, 0, velX, velY, 0, 0);
+
+                                // Recalcula a densidade a partir do raio e da massa lidos do arquivo
+                                // Formula original: raio = ((3 * PI * massa) / (4 * densidade))^(1/3) / 5
+                                // Invertendo para densidade: densidade = (3 * PI * massa) / (4 * (raio * 5)^3)
+                                double densidade = (3 * Math.PI * massa) / (4 * Math.Pow(raio * 5, 3));
+                                novoCorpo.setDensidade(densidade);
+
                                 universoCarregado.setCorpo(novoCorpo, universoCarregado.qtdCorp());
                             }
                         }
