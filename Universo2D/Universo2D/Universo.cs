@@ -162,11 +162,6 @@ namespace Universo
             }
         }
 
-<<<<<<< HEAD
-
-=======
-        // Linha 188 do código completo fornecido anteriormente
->>>>>>> 67723268b9f7e5d6d8dfaca1492072e82ce79f7b
         public void interCorp(int qtdSegundos)
         {
             // Passo 1: Zera as forças de todos os corpos para a nova iteração.

@@ -11,28 +11,22 @@ namespace Universo
         private Graphics g;
         private Universo U, Uinicial;
         private int numCorpos, numInterac, numTempoInterac;
-        private Timer simulationTimer; // Added Timer instance
-        private int currentIteration; // Added counter for iterations
+        private Timer simulationTimer;
+        private int currentIteration;
 
         public Form1()
         {
             InitializeComponent();
-
-            // Ativa o double buffering para evitar o "flickering"
             this.DoubleBuffered = true;
-
             U = new Universo();
             Uinicial = new Universo();
-
-            // Initialize the simulation timer
             simulationTimer = new Timer();
-            simulationTimer.Interval = 20; // Sets a 20ms interval, roughly 50 FPS
+            simulationTimer.Interval = 20;
             simulationTimer.Tick += SimulationTimer_Tick;
         }
 
         private void button2_Click(object sender, EventArgs e)
         {
-
             if (int.TryParse(qtdCorpos.Text, out numCorpos) &&
                 int.TryParse(valXMax.Text, out int xMax) &&
                 int.TryParse(valYMax.Text, out int yMax) &&
@@ -40,10 +34,7 @@ namespace Universo
                 int.TryParse(masMax.Text, out int mMax))
             {
                 progressBar1.Value = 0;
-
-
                 U.carCorp(numCorpos, 0, xMax, 0, yMax, mMin, mMax);
-
                 Uinicial = new Universo();
                 Uinicial.copiaUniverso(U);
                 qtdCorposAtual.Text = U.qtdCorp().ToString();
@@ -57,25 +48,29 @@ namespace Universo
 
         private void button1_Click(object sender, EventArgs e)
         {
-            // Safely parse input values
             if (!int.TryParse(qtdInterac.Text, out numInterac) || !int.TryParse(qtdTempoInterac.Text, out numTempoInterac))
             {
                 MessageBox.Show("Insira valores numéricos válidos para interações e tempo.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
+            // Adicionado: Verifica se o universo existe antes de iniciar a simulação.
+            if (U == null)
+            {
+                MessageBox.Show("Nenhum universo carregado para simular.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
             progressBar1.Maximum = numInterac;
             progressBar1.Minimum = 0;
-            currentIteration = 0; // Reset the iteration counter
+            currentIteration = 0;
 
             if (radioButton1.Checked)
             {
-                // Start the timer for real-time simulation
                 simulationTimer.Start();
             }
             else if (radioButton2.Checked)
             {
-                // Execute simulation without visual updates until the end
                 for (int i = 0; i <= numInterac; i++)
                 {
                     U.interCorp(numTempoInterac);
@@ -92,32 +87,23 @@ namespace Universo
                     if (saveFileDialog1.ShowDialog() == DialogResult.OK)
                     {
                         GravadorUniverso gravador = new GravadorTexto();
-                        // Save the final state of the universe after all iterations
                         gravador.GravarUniverso(U, saveFileDialog1.FileName, numInterac, numTempoInterac);
                     }
                 }
             }
         }
 
-        // New method for the Timer's Tick event
         private void SimulationTimer_Tick(object sender, EventArgs e)
         {
             if (currentIteration <= numInterac)
             {
-                // Perform a single step of the simulation
                 U.interCorp(numTempoInterac);
-
-                // Update the progress bar
                 progressBar1.Value = currentIteration;
-
-                // Force a redraw of the form
                 Form1.ActiveForm?.Refresh();
-
                 currentIteration++;
-                }
+            }
             else
             {
-                // Stop the timer when the simulation is complete
                 simulationTimer.Stop();
                 MessageBox.Show("Simulação concluída!");
             }
@@ -125,6 +111,12 @@ namespace Universo
 
         private void Form1_Paint(object sender, PaintEventArgs pe)
         {
+            // Adicionado: Verifica se U é nulo para evitar exceção de referência.
+            if (U == null)
+            {
+                return;
+            }
+
             Corpos cp;
             float prop = 1, propX = 1, propY = 1;
             float deslocX = 0, deslocY = 0, maxX = 0, maxY = 0;
@@ -141,70 +133,65 @@ namespace Universo
 
                 float W = Form1.ActiveForm.Size.Width - 50;
                 float H = Form1.ActiveForm.Size.Height - 50;
-                if (U != null)
+
+                g = pe.Graphics;
+                qtdCp = U.qtdCorp();
+
+                for (int i = 0; i < qtdCp; i++)
                 {
-                    g = pe.Graphics;
-                    qtdCp = U.qtdCorp();
-
-                    // Calculate min and max bounds to normalize the view
-                    for (int i = 0; i < qtdCp; i++)
+                    cp = U.getCorpo(i);
+                    if (cp != null && cp.getVal())
                     {
-                        cp = U.getCorpo(i);
-                        if (cp != null && cp.getVal())
-                        {
-                            posX = cp.getPosX();
-                            posY = cp.getPosY();
-                            deslocX = Math.Min(deslocX, (float)posX);
-                            deslocY = Math.Min(deslocY, (float)posY);
-                            maxX = Math.Max(maxX, (float)posX);
-                            maxY = Math.Max(maxY, (float)posY);
-                        }
+                        posX = cp.getPosX();
+                        posY = cp.getPosY();
+                        deslocX = Math.Min(deslocX, (float)posX);
+                        deslocY = Math.Min(deslocY, (float)posY);
+                        maxX = Math.Max(maxX, (float)posX);
+                        maxY = Math.Max(maxY, (float)posY);
                     }
+                }
 
-                    propX = (maxX - deslocX) > W ? (maxX - deslocX) / W : 1;
-                    propY = (maxY - deslocY) > H ? (maxY - deslocY) / H : 1;
-                    prop = Math.Max(propX, propY);
+                propX = (maxX - deslocX) > W ? (maxX - deslocX) / W : 1;
+                propY = (maxY - deslocY) > H ? (maxY - deslocY) / H : 1;
+                prop = Math.Max(propX, propY);
 
-                    txtProporcao.Text = (1 / prop).ToString();
-                    qtdCorposAtual.Text = qtdCp.ToString();
+                txtProporcao.Text = (1 / prop).ToString();
+                qtdCorposAtual.Text = qtdCp.ToString();
 
-                    // Draw each visible body on the screen
-                    for (int i = 0; i < qtdCp; i++)
+                for (int i = 0; i < qtdCp; i++)
+                {
+                    cp = U.getCorpo(i);
+                    if (cp != null && cp.getVal())
                     {
-                        cp = U.getCorpo(i);
-                        if (cp != null && cp.getVal())
+                        posX = cp.getPosX() - deslocX;
+                        posY = cp.getPosY() - deslocY;
+                        float raio = (float)cp.getRaio();
+                        int densidade = (int)cp.getDensidade();
+                        if (densidade < 0)
                         {
-                            posX = cp.getPosX() - deslocX;
-                            posY = cp.getPosY() - deslocY;
-                            float raio = (float)cp.getRaio();
-                            int densidade = (int)cp.getDensidade();
-                            if (densidade < 0)
-                            {
-                                densidade = 0;
-                            }
-                            else if (densidade > 255)
-                            {
-                                densidade = 255;
-                            }
-
-                            g.DrawEllipse(new Pen(Color.White),
-                                (float)(posX - raio) / prop,
-                                (float)(posY - raio) / prop,
-                                (float)(raio * 2) / prop,
-                                (float)(raio * 2) / prop);
-
-                            // Draw force vectors for visualization
-                            g.DrawLine(new Pen(Color.Blue),
-                                (float)posX / prop,
-                                (float)posY / prop,
-                                (float)(posX + (cp.getForcaX() * 50)) / prop,
-                                (float)posY / prop);
-                            g.DrawLine(new Pen(Color.Blue),
-                                (float)posX / prop,
-                                (float)posY / prop,
-                                (float)posX / prop,
-                                (float)(posY + (cp.getForcaY() * 50)) / prop);
+                            densidade = 0;
                         }
+                        else if (densidade > 255)
+                        {
+                            densidade = 255;
+                        }
+
+                        g.DrawEllipse(new Pen(Color.White),
+                            (float)(posX - raio) / prop,
+                            (float)(posY - raio) / prop,
+                            (float)(raio * 2) / prop,
+                            (float)(raio * 2) / prop);
+
+                        g.DrawLine(new Pen(Color.Blue),
+                            (float)posX / prop,
+                            (float)posY / prop,
+                            (float)(posX + (cp.getForcaX() * 50)) / prop,
+                            (float)posY / prop);
+                        g.DrawLine(new Pen(Color.Blue),
+                            (float)posX / prop,
+                            (float)posY / prop,
+                            (float)posX / prop,
+                            (float)(posY + (cp.getForcaY() * 50)) / prop);
                     }
                 }
             }
@@ -225,7 +212,6 @@ namespace Universo
                 if (saveFileDialog1.ShowDialog() == DialogResult.OK)
                 {
                     GravadorUniverso gravador = new GravadorTexto();
-                    // Save the current configuration as a simulation with placeholders
                     gravador.GravarUniverso(U, saveFileDialog1.FileName, 0, 0);
                 }
             }
@@ -246,7 +232,6 @@ namespace Universo
                 if (saveFileDialog1.ShowDialog() == DialogResult.OK)
                 {
                     GravadorUniverso gravador = new GravadorTexto();
-                    // Save the initial universe configuration
                     gravador.GravarUniversoInicial(Uinicial, saveFileDialog1.FileName);
                 }
             }
@@ -261,8 +246,15 @@ namespace Universo
                 if (openFileDialog1.ShowDialog() == DialogResult.OK)
                 {
                     GravadorUniverso gravador = new GravadorTexto();
-                    // Load the initial universe configuration
                     U = gravador.CarregarUniversoInicial(openFileDialog1.FileName);
+
+                    // Adicionado: Verifica se o carregamento foi bem-sucedido.
+                    if (U == null)
+                    {
+                        MessageBox.Show("Falha ao carregar o universo inicial.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
+
                     progressBar1.Value = 0;
                     Uinicial = new Universo();
                     Uinicial.copiaUniverso(U);
@@ -291,8 +283,15 @@ namespace Universo
                 {
                     GravadorUniverso gravador = new GravadorTexto();
                     int numInteracOut, numTempoInteracOut;
-                    // Load a full simulation with number of iterations and time
                     U = gravador.CarregarSimulacao(openFileDialog1.FileName, out numInteracOut, out numTempoInteracOut);
+
+                    // Adicionado: Verifica se o carregamento foi bem-sucedido.
+                    if (U == null)
+                    {
+                        MessageBox.Show("Falha ao carregar a simulação.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
+
                     qtdCorpos.Text = U.qtdCorp().ToString();
                     qtdInterac.Text = numInteracOut.ToString();
                     progressBar1.Maximum = (numInteracOut / 10) + 1;
